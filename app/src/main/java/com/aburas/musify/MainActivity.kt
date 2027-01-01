@@ -70,7 +70,7 @@ private fun loadSurahs(c:Context):List<Surah> = try {
 } catch (_:Exception) { emptyList() }
 private fun mediaItem(s:Surah):MediaItem {
  val uri=if(s.url.startsWith("http://")||s.url.startsWith("https://")||s.url.startsWith("content://")||s.url.startsWith("file://")) Uri.parse(s.url) else Uri.parse("asset:///"+s.url.trimStart('/'))
- return MediaItem.Builder().setMediaId(s.id).setUri(uri).setMediaMetadata(MediaMetadata.Builder().setTitle(s.name).setArtist(s.reader).build()).build()
+ return MediaItem.Builder().setMediaId(s.id).setUri(uri).setMediaMetadata(MediaMetadata.Builder().setTitle("سورة "+s.name).setDisplayTitle("سورة "+s.name).setArtist(s.reader).build()).build()
 }
 private fun clock(ms:Long):String { val n=(ms/1000).toInt().coerceAtLeast(0); return String.format(Locale.US,"%d:%02d",n/60,n%60) }
 
@@ -78,9 +78,7 @@ class MainActivity:ComponentActivity() {
  @Suppress("DEPRECATION")
  override fun onCreate(savedInstanceState:Bundle?) {
   super.onCreate(savedInstanceState)
-  window.statusBarColor=android.graphics.Color.WHITE
-  window.navigationBarColor=android.graphics.Color.WHITE
-  window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+  // ألوان أشرطة النظام تُضبط من داخل الواجهة حسب الخلفية الفعلية.
   setContent { QuranApp() }
  }
  override fun onPause() {
@@ -93,6 +91,15 @@ class MainActivity:ComponentActivity() {
 @Composable private fun QuranApp() {
  val c=LocalContext.current
  val prefs=remember { c.getSharedPreferences("quran_preferences",Context.MODE_PRIVATE) }
+ SideEffect {
+  val window=(c as? android.app.Activity)?.window
+  if(window!=null) {
+   val barColor=if(dark) android.graphics.Color.rgb(16,23,19) else android.graphics.Color.rgb(247,249,247)
+   window.statusBarColor=barColor
+   window.navigationBarColor=barColor
+   window.decorView.systemUiVisibility=if(dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+  }
+ }
  val surahs=remember { loadSurahs(c) }
  var dark by remember { mutableStateOf(prefs.getBoolean("dark_mode",false)) }
  var tab by remember { mutableIntStateOf(0) }
@@ -171,7 +178,7 @@ class MainActivity:ComponentActivity() {
   prefs.edit().putStringSet("favorites",favorites).apply()
  }
  fun download(s:Surah) {
-  if(s.id in downloaded) return
+  if(s.id in downloaded) { Toast.makeText(c,"تم حفظ تلاوة سورة "+s.name+" بنجاح",Toast.LENGTH_SHORT).show(); return }
   try {
    val path=s.url.removePrefix("assets/").trimStart('/')
    if(s.url.startsWith("http://")||s.url.startsWith("https://")) {
@@ -190,6 +197,7 @@ class MainActivity:ComponentActivity() {
     val ids=prefs.getStringSet("downloaded_local_ids",emptySet())?.toMutableSet()?:mutableSetOf(); ids.add(s.id); prefs.edit().putStringSet("downloaded_local_ids",ids).apply()
    }
    downloaded=downloadedIds(c)
+   if(!s.url.startsWith("http://")&&!s.url.startsWith("https://")) Toast.makeText(c,"تم حفظ تلاوة سورة "+s.name+" بنجاح",Toast.LENGTH_SHORT).show()
   } catch (_:Exception) { Toast.makeText(c,"تعذر تنزيل التلاوة. تحقق من توفر الملف.",Toast.LENGTH_SHORT).show() }
  }
  MaterialTheme(colorScheme=if(dark) Dark else Light,typography=QuranTypography) {
@@ -204,7 +212,7 @@ class MainActivity:ComponentActivity() {
          Row(verticalAlignment=Alignment.CenterVertically) {
           Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha=.12f)),contentAlignment=Alignment.Center) { Icon(Icons.Default.GraphicEq,null,tint=MaterialTheme.colorScheme.primary) }
           Column(Modifier.weight(1f).padding(horizontal=10.dp)) {
-           Text("سورة "+current!!.name,fontWeight=FontWeight.Bold,fontSize=13.sp)
+           Text(current!!.name.let { "سورة $it" },fontWeight=FontWeight.Bold,fontSize=13.sp)
            Text(if(playing) "تُتلى الآن" else "متوقفة مؤقتاً",fontSize=10.sp,color=MaterialTheme.colorScheme.primary)
           }
           IconButton(onClick={ sleepActive=!sleepActive; Toast.makeText(c,if(sleepActive) "تم تشغيل مؤقت النوم لمدة $sleepMinutes دقيقة" else "تم إيقاف مؤقت النوم",Toast.LENGTH_SHORT).show() }) {
@@ -249,7 +257,7 @@ class MainActivity:ComponentActivity() {
          Text(s.name,fontSize=13.sp,fontWeight=FontWeight.Bold,color=if(active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
          Text(if(active) "تعمل الآن • إسلام صبحي" else "إسلام صبحي",fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        IconButton(onClick={favorite(s)}) { Icon(if(s.id in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,null,tint=if(s.id in favorites) Color(0xFFD95770) else MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.size(19.dp)) }
+        IconButton(onClick={favorite(s)}) { Icon(if(s.id in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,null,tint=if(s.id in favorites) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.size(19.dp)) }
         IconButton(onClick={download(s)}) { Icon(if(s.id in downloaded) Icons.Default.CheckCircle else Icons.Default.Download,null,tint=if(s.id in downloaded) Color(0xFF24965D) else MaterialTheme.colorScheme.primary,modifier=Modifier.size(19.dp)) }
        }
       }
@@ -271,10 +279,10 @@ class MainActivity:ComponentActivity() {
      HorizontalDivider()
      Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Share,null); Spacer(Modifier.width(9.dp)); Text("مشاركة التطبيق",Modifier.weight(1f)); TextButton(onClick={ val intent=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"القرآن الكريم بصوت إسلام صبحي"); c.startActivity(Intent.createChooser(intent,"مشاركة التطبيق")) }) { Text("مشاركة") } }
      HorizontalDivider()
-     Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Language,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(9.dp)); Column { Text("الموقع الإلكتروني",fontSize=12.sp,fontWeight=FontWeight.SemiBold); Text("سيتم تفعيل الرابط بعد إضافته",fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant) } }
-     Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Send,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(9.dp)); Column { Text("قناة تيليجرام",fontSize=12.sp,fontWeight=FontWeight.SemiBold); Text("سيتم تفعيل الرابط بعد إضافته",fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant) } }
+     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { c.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://abu-ras.blogspot.com"))) }.padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Language,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(9.dp)); Column { Text("الموقع الإلكتروني",fontSize=12.sp,fontWeight=FontWeight.SemiBold); Text("abu-ras.blogspot.com",fontSize=10.sp,color=MaterialTheme.colorScheme.primary) } }
+     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { c.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://t.me/abu_ras"))) }.padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Send,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(9.dp)); Column { Text("قناة تيليجرام",fontSize=12.sp,fontWeight=FontWeight.SemiBold); Text("t.me/abu_ras",fontSize=10.sp,color=MaterialTheme.colorScheme.primary) } }
      HorizontalDivider()
-     Text("الإصدار 1.6.0",fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+     Text("الإصدار 1.6.1",fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
    },confirmButton={
     Row { TextButton(onClick={ val value=sleepInput.toIntOrNull(); if(value==null || value !in 1..600) Toast.makeText(c,"أدخل مدة من دقيقة إلى 600 دقيقة",Toast.LENGTH_SHORT).show() else { sleepMinutes=value; prefs.edit().putInt("sleep_minutes",value).apply(); settings=false; Toast.makeText(c,"تم حفظ مدة مؤقت النوم",Toast.LENGTH_SHORT).show() } }) { Text("حفظ المدة") }; TextButton(onClick={settings=false}) { Text("إغلاق") } }
