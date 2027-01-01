@@ -61,7 +61,7 @@ private val QuranTypography = Typography(
 private val Light = lightColorScheme(primary=Color(0xFF176B4D),onPrimary=Color.White,secondary=Color(0xFFB18A45),background=Color(0xFFF7F9F7),surface=Color.White,surfaceVariant=Color(0xFFEDF2EE),onSurface=Color(0xFF17221B),onSurfaceVariant=Color(0xFF637168),outline=Color(0xFFDCE5DE))
 private val Dark = darkColorScheme(primary=Color(0xFF83D2AD),onPrimary=Color(0xFF073D29),secondary=Color(0xFFE0BD79),background=Color(0xFF101713),surface=Color(0xFF18221C),surfaceVariant=Color(0xFF222E26),onSurface=Color(0xFFEAF2EC),onSurfaceVariant=Color(0xFFB1BEB5),outline=Color(0xFF35453A))
 private data class Surah(val id:String,val number:Int,val name:String,val reader:String,val url:String) {
- val fileName:String get() = "%03d - سورة %s - %s.mp3".format(number,name,reader)
+ val fileName:String get() = String.format(Locale.US,"%03d - سورة %s - %s.mp3",number,name,reader)
 }
 private fun loadSurahs(c:Context):List<Surah> = try {
  val a=JSONObject(c.assets.open("quran_catalog.json").bufferedReader().use { it.readText() }).optJSONArray("surahs") ?: org.json.JSONArray()
@@ -289,18 +289,18 @@ class MainActivity:ComponentActivity() {
    })
   }
  }
- if(splash) MaterialTheme(colorScheme=Light,typography=QuranTypography) {
-  Box(Modifier.fillMaxSize().background(Color(0xFFF6F8F5)),contentAlignment=Alignment.Center) {
+ if(splash) MaterialTheme(colorScheme=if(dark) Dark else Light,typography=QuranTypography) {
+  Box(Modifier.fillMaxSize().background(if(dark) Dark.background else Color(0xFFF6F8F5)),contentAlignment=Alignment.Center) {
    Column(horizontalAlignment=Alignment.CenterHorizontally) {
     Box(Modifier.size(124.dp).clip(RoundedCornerShape(36.dp)).background(Color(0xFF104D3B)),contentAlignment=Alignment.Center) {
      Icon(Icons.Default.GraphicEq,null,tint=Color.White,modifier=Modifier.size(57.dp))
     }
     Spacer(Modifier.height(24.dp))
-    Text("القرآن الكريم",fontSize=25.sp,fontWeight=FontWeight.Bold,color=Color(0xFF153B2D),letterSpacing=.2.sp)
+    Text("القرآن الكريم",fontSize=25.sp,fontWeight=FontWeight.Bold,color=if(dark) Dark.onSurface else Color(0xFF153B2D),letterSpacing=.2.sp)
     Spacer(Modifier.height(7.dp))
-    Text("تلاوات إسلام صبحي",fontSize=13.sp,color=Color(0xFF65776B))
+    Text("تلاوات إسلام صبحي",fontSize=13.sp,color=if(dark) Dark.onSurfaceVariant else Color(0xFF65776B))
     Spacer(Modifier.height(30.dp))
-    CircularProgressIndicator(modifier=Modifier.size(24.dp),strokeWidth=2.dp,color=Color(0xFF176B4D))
+    CircularProgressIndicator(modifier=Modifier.size(24.dp),strokeWidth=2.dp,color=if(dark) Dark.primary else Color(0xFF176B4D))
    }
   }
  }
