@@ -17,6 +17,12 @@ jobs:
           java-version: 17
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Prepare bundled music and Arabic font
+        run: |
+          python3 tools/generate_demo_music.py
+          mkdir -p app/src/main/res/font
+          curl -fL "https://raw.githubusercontent.com/google/fonts/main/ofl/notokufiarabic/NotoKufiArabic%5Bwght%5D.ttf" -o app/src/main/res/font/noto_kufi_arabic.ttf
+          test -s app/src/main/res/font/noto_kufi_arabic.ttf
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Upload APK
