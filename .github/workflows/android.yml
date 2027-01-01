@@ -1,9 +1,8 @@
-name: Android APK
+name: القرآن الكريم - Android APK
 on:
   workflow_dispatch:
   push:
     branches: [ "main" ]
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,18 +16,16 @@ jobs:
           java-version: 17
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Prepare bundled music and Arabic font
+      - name: Download Arabic font
         run: |
-          python3 tools/generate_demo_music.py
-          mkdir -p app/src/main/res/font app/src/main/assets/fonts
+          mkdir -p app/src/main/res/font
           curl -fL "https://raw.githubusercontent.com/google/fonts/main/ofl/notokufiarabic/NotoKufiArabic%5Bwght%5D.ttf" -o app/src/main/res/font/noto_kufi_arabic.ttf
-          curl -fL "https://raw.githubusercontent.com/google/fonts/main/ofl/notokufiarabic/OFL.txt" -o app/src/main/assets/fonts/NotoKufiArabic-OFL.txt
           test -s app/src/main/res/font/noto_kufi_arabic.ttf
-      - name: Build debug APK
+      - name: Build Quran APK
         run: gradle assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: MUSIFY-2027-debug
+          name: AlQuranAlKareem-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
