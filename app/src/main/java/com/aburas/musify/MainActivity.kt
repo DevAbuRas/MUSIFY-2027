@@ -61,7 +61,7 @@ private val QuranTypography = Typography(
 private val Light = lightColorScheme(primary=Color(0xFF176B4D),onPrimary=Color.White,secondary=Color(0xFFB18A45),background=Color(0xFFF7F9F7),surface=Color.White,surfaceVariant=Color(0xFFEDF2EE),onSurface=Color(0xFF17221B),onSurfaceVariant=Color(0xFF637168),outline=Color(0xFFDCE5DE))
 private val Dark = darkColorScheme(primary=Color(0xFF83D2AD),onPrimary=Color(0xFF073D29),secondary=Color(0xFFE0BD79),background=Color(0xFF101713),surface=Color(0xFF18221C),surfaceVariant=Color(0xFF222E26),onSurface=Color(0xFFEAF2EC),onSurfaceVariant=Color(0xFFB1BEB5),outline=Color(0xFF35453A))
 private data class Surah(val id:String,val number:Int,val name:String,val reader:String,val url:String) {
- val fileName:String get() = "%03d - %s - %s.mp3".format(number,name,reader)
+ val fileName:String get() = "%03d - سورة %s - %s.mp3".format(number,name,reader)
 }
 private fun loadSurahs(c:Context):List<Surah> = try {
  val a=JSONObject(c.assets.open("quran_catalog.json").bufferedReader().use { it.readText() }).optJSONArray("surahs") ?: org.json.JSONArray()
@@ -91,6 +91,8 @@ class MainActivity:ComponentActivity() {
 @Composable private fun QuranApp() {
  val c=LocalContext.current
  val prefs=remember { c.getSharedPreferences("quran_preferences",Context.MODE_PRIVATE) }
+ val surahs=remember { loadSurahs(c) }
+ var dark by remember { mutableStateOf(prefs.getBoolean("dark_mode",false)) }
  SideEffect {
   val window=(c as? android.app.Activity)?.window
   if(window!=null) {
@@ -100,8 +102,6 @@ class MainActivity:ComponentActivity() {
    window.decorView.systemUiVisibility=if(dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
   }
  }
- val surahs=remember { loadSurahs(c) }
- var dark by remember { mutableStateOf(prefs.getBoolean("dark_mode",false)) }
  var tab by remember { mutableIntStateOf(0) }
  var search by remember { mutableStateOf("") }
  var favorites by remember { mutableStateOf(prefs.getStringSet("favorites",emptySet())?.toSet()?:emptySet()) }
@@ -254,7 +254,7 @@ class MainActivity:ComponentActivity() {
          if(active && playing) Icon(Icons.Default.GraphicEq,null,tint=MaterialTheme.colorScheme.onPrimary,modifier=Modifier.size(21.dp)) else if(active) Icon(Icons.Default.Pause,null,tint=MaterialTheme.colorScheme.onPrimary) else Text(s.number.toString(),fontSize=11.sp,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.SemiBold)
         }
         Column(Modifier.weight(1f).padding(horizontal=10.dp)) {
-         Text(s.name,fontSize=13.sp,fontWeight=FontWeight.Bold,color=if(active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+         Text("سورة "+s.name,fontSize=13.sp,fontWeight=FontWeight.Bold,color=if(active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
          Text(if(active) "تعمل الآن • إسلام صبحي" else "إسلام صبحي",fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
         IconButton(onClick={favorite(s)}) { Icon(if(s.id in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,null,tint=if(s.id in favorites) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.size(19.dp)) }
