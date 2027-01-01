@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "tracks": [
+    {
+      "id": "musify-yemen-001",
+      "title": "جلسة عود يمنية - لحن أصلي",
+      "artist": "MUSIFY Studio",
+      "album": "ألحان يمنية تجريبية",
+      "file": "music/yemeni_oud_demo.wav",
+      "durationMs": 12000,
+      "language": "ar",
+      "license": "Original procedural composition created for MUSIFY"
+    }
+  ]
+}
