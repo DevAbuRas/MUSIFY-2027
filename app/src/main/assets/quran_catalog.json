@@ -1,5 +1,657 @@
 {
-  "version": 1,
+  "version": 2,
   "reader": "إسلام صبحي",
-  "surahs": []
+  "surahs": [
+    {
+      "id": "001",
+      "number": 1,
+      "name": "الفاتحة",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q001.mp3"
+    },
+    {
+      "id": "002",
+      "number": 2,
+      "name": "البقرة",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q002.mp3"
+    },
+    {
+      "id": "005",
+      "number": 5,
+      "name": "المائدة",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q005.mp3"
+    },
+    {
+      "id": "011",
+      "number": 11,
+      "name": "هود",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q011.mp3"
+    },
+    {
+      "id": "012",
+      "number": 12,
+      "name": "يوسف",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q012.mp3"
+    },
+    {
+      "id": "013",
+      "number": 13,
+      "name": "الرعد",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q013.mp3"
+    },
+    {
+      "id": "014",
+      "number": 14,
+      "name": "إبراهيم",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q014.mp3"
+    },
+    {
+      "id": "015",
+      "number": 15,
+      "name": "الحجر",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q015.mp3"
+    },
+    {
+      "id": "017",
+      "number": 17,
+      "name": "الإسراء",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q017.mp3"
+    },
+    {
+      "id": "018",
+      "number": 18,
+      "name": "الكهف",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q018.mp3"
+    },
+    {
+      "id": "019",
+      "number": 19,
+      "name": "مريم",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q019.mp3"
+    },
+    {
+      "id": "020",
+      "number": 20,
+      "name": "طه",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q020.mp3"
+    },
+    {
+      "id": "021",
+      "number": 21,
+      "name": "الأنبياء",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q021.mp3"
+    },
+    {
+      "id": "023",
+      "number": 23,
+      "name": "المؤمنون",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q023.mp3"
+    },
+    {
+      "id": "024",
+      "number": 24,
+      "name": "النور",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q024.mp3"
+    },
+    {
+      "id": "025",
+      "number": 25,
+      "name": "الفرقان",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q025.mp3"
+    },
+    {
+      "id": "026",
+      "number": 26,
+      "name": "الشعراء",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q026.mp3"
+    },
+    {
+      "id": "027",
+      "number": 27,
+      "name": "النمل",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q027.mp3"
+    },
+    {
+      "id": "029",
+      "number": 29,
+      "name": "العنكبوت",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q029.mp3"
+    },
+    {
+      "id": "030",
+      "number": 30,
+      "name": "الروم",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q030.mp3"
+    },
+    {
+      "id": "031",
+      "number": 31,
+      "name": "لقمان",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q031.mp3"
+    },
+    {
+      "id": "032",
+      "number": 32,
+      "name": "السجدة",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q032.mp3"
+    },
+    {
+      "id": "034",
+      "number": 34,
+      "name": "سبأ",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q034.mp3"
+    },
+    {
+      "id": "035",
+      "number": 35,
+      "name": "فاطر",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q035.mp3"
+    },
+    {
+      "id": "036",
+      "number": 36,
+      "name": "يس",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q036.mp3"
+    },
+    {
+      "id": "038",
+      "number": 38,
+      "name": "ص",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q038.mp3"
+    },
+    {
+      "id": "041",
+      "number": 41,
+      "name": "فصلت",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q041.mp3"
+    },
+    {
+      "id": "042",
+      "number": 42,
+      "name": "الشورى",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q042.mp3"
+    },
+    {
+      "id": "044",
+      "number": 44,
+      "name": "الدخان",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q044.mp3"
+    },
+    {
+      "id": "046",
+      "number": 46,
+      "name": "الأحقاف",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q046.mp3"
+    },
+    {
+      "id": "047",
+      "number": 47,
+      "name": "محمد",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q047.mp3"
+    },
+    {
+      "id": "048",
+      "number": 48,
+      "name": "الفتح",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q048.mp3"
+    },
+    {
+      "id": "049",
+      "number": 49,
+      "name": "الحجرات",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q049.mp3"
+    },
+    {
+      "id": "050",
+      "number": 50,
+      "name": "ق",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q050.mp3"
+    },
+    {
+      "id": "051",
+      "number": 51,
+      "name": "الذاريات",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q051.mp3"
+    },
+    {
+      "id": "052",
+      "number": 52,
+      "name": "الطور",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q052.mp3"
+    },
+    {
+      "id": "053",
+      "number": 53,
+      "name": "النجم",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q053.mp3"
+    },
+    {
+      "id": "054",
+      "number": 54,
+      "name": "القمر",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q054.mp3"
+    },
+    {
+      "id": "055",
+      "number": 55,
+      "name": "الرحمن",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q055.mp3"
+    },
+    {
+      "id": "056",
+      "number": 56,
+      "name": "الواقعة",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q056.mp3"
+    },
+    {
+      "id": "057",
+      "number": 57,
+      "name": "الحديد",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q057.mp3"
+    },
+    {
+      "id": "058",
+      "number": 58,
+      "name": "المجادلة",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q058.mp3"
+    },
+    {
+      "id": "059",
+      "number": 59,
+      "name": "الحشر",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q059.mp3"
+    },
+    {
+      "id": "060",
+      "number": 60,
+      "name": "الممتحنة",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q060.mp3"
+    },
+    {
+      "id": "061",
+      "number": 61,
+      "name": "الصف",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q061.mp3"
+    },
+    {
+      "id": "062",
+      "number": 62,
+      "name": "الجمعة",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q062.mp3"
+    },
+    {
+      "id": "063",
+      "number": 63,
+      "name": "المنافقون",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q063.mp3"
+    },
+    {
+      "id": "064",
+      "number": 64,
+      "name": "التغابن",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q064.mp3"
+    },
+    {
+      "id": "066",
+      "number": 66,
+      "name": "التحريم",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q066.mp3"
+    },
+    {
+      "id": "067",
+      "number": 67,
+      "name": "الملك",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q067.mp3"
+    },
+    {
+      "id": "068",
+      "number": 68,
+      "name": "القلم",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q068.mp3"
+    },
+    {
+      "id": "070",
+      "number": 70,
+      "name": "المعارج",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q070.mp3"
+    },
+    {
+      "id": "071",
+      "number": 71,
+      "name": "نوح",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q071.mp3"
+    },
+    {
+      "id": "072",
+      "number": 72,
+      "name": "الجن",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q072.mp3"
+    },
+    {
+      "id": "073",
+      "number": 73,
+      "name": "المزمل",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q073.mp3"
+    },
+    {
+      "id": "074",
+      "number": 74,
+      "name": "المدثر",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q074.mp3"
+    },
+    {
+      "id": "075",
+      "number": 75,
+      "name": "القيامة",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q075.mp3"
+    },
+    {
+      "id": "076",
+      "number": 76,
+      "name": "الإنسان",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q076.mp3"
+    },
+    {
+      "id": "077",
+      "number": 77,
+      "name": "المرسلات",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q077.mp3"
+    },
+    {
+      "id": "078",
+      "number": 78,
+      "name": "النبأ",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q078.mp3"
+    },
+    {
+      "id": "079",
+      "number": 79,
+      "name": "النازعات",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q079.mp3"
+    },
+    {
+      "id": "080",
+      "number": 80,
+      "name": "عبس",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q080.mp3"
+    },
+    {
+      "id": "081",
+      "number": 81,
+      "name": "التكوير",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q081.mp3"
+    },
+    {
+      "id": "082",
+      "number": 82,
+      "name": "الانفطار",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q082.mp3"
+    },
+    {
+      "id": "083",
+      "number": 83,
+      "name": "المطففين",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q083.mp3"
+    },
+    {
+      "id": "084",
+      "number": 84,
+      "name": "الانشقاق",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q084.mp3"
+    },
+    {
+      "id": "085",
+      "number": 85,
+      "name": "البروج",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q085.mp3"
+    },
+    {
+      "id": "086",
+      "number": 86,
+      "name": "الطارق",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q086.mp3"
+    },
+    {
+      "id": "087",
+      "number": 87,
+      "name": "الأعلى",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q087.mp3"
+    },
+    {
+      "id": "088",
+      "number": 88,
+      "name": "الغاشية",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q088.mp3"
+    },
+    {
+      "id": "089",
+      "number": 89,
+      "name": "الفجر",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q089.mp3"
+    },
+    {
+      "id": "090",
+      "number": 90,
+      "name": "البلد",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q090.mp3"
+    },
+    {
+      "id": "091",
+      "number": 91,
+      "name": "الشمس",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q091.mp3"
+    },
+    {
+      "id": "092",
+      "number": 92,
+      "name": "الليل",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q092.mp3"
+    },
+    {
+      "id": "093",
+      "number": 93,
+      "name": "الضحى",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q093.mp3"
+    },
+    {
+      "id": "094",
+      "number": 94,
+      "name": "الشرح",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q094.mp3"
+    },
+    {
+      "id": "095",
+      "number": 95,
+      "name": "التين",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q095.mp3"
+    },
+    {
+      "id": "096",
+      "number": 96,
+      "name": "العلق",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q096.mp3"
+    },
+    {
+      "id": "097",
+      "number": 97,
+      "name": "القدر",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q097.mp3"
+    },
+    {
+      "id": "098",
+      "number": 98,
+      "name": "البينة",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q098.mp3"
+    },
+    {
+      "id": "099",
+      "number": 99,
+      "name": "الزلزلة",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q099.mp3"
+    },
+    {
+      "id": "100",
+      "number": 100,
+      "name": "العاديات",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q100.mp3"
+    },
+    {
+      "id": "101",
+      "number": 101,
+      "name": "القارعة",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q101.mp3"
+    },
+    {
+      "id": "102",
+      "number": 102,
+      "name": "التكاثر",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q102.mp3"
+    },
+    {
+      "id": "103",
+      "number": 103,
+      "name": "العصر",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q103.mp3"
+    },
+    {
+      "id": "104",
+      "number": 104,
+      "name": "الهمزة",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q104.mp3"
+    },
+    {
+      "id": "106",
+      "number": 106,
+      "name": "قريش",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q106.mp3"
+    },
+    {
+      "id": "107",
+      "number": 107,
+      "name": "الماعون",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q107.mp3"
+    },
+    {
+      "id": "108",
+      "number": 108,
+      "name": "الكوثر",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q108.mp3"
+    },
+    {
+      "id": "109",
+      "number": 109,
+      "name": "الكافرون",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q109.mp3"
+    },
+    {
+      "id": "110",
+      "number": 110,
+      "name": "النصر",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q110.mp3"
+    },
+    {
+      "id": "111",
+      "number": 111,
+      "name": "المسد",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q111.mp3"
+    },
+    {
+      "id": "114",
+      "number": 114,
+      "name": "الناس",
+      "reader": "إسلام صبحي",
+      "url": "Quran/Q114.mp3"
+    }
+  ]
 }
