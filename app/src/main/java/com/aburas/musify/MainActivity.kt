@@ -229,7 +229,7 @@ class MainActivity:ComponentActivity() {
     TextButton(onClick={ val i=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"القرآن الكريم بصوت الشيخ إسلام صبحي\nرابط التطبيق: [يضاف لاحقاً]"); c.startActivity(Intent.createChooser(i,"مشاركة التطبيق")) }) { Text("مشاركة") }
    }
    HorizontalDivider()
-   Text("الإصدار 1.3.0",fontSize=11.sp)
+   Text("الإصدار 1.4.0",fontSize=11.sp)
    Text("إعدادات إضافية قابلة للإضافة لاحقاً.",fontSize=11.sp)
   } },confirmButton={TextButton(onClick={settings=false}) { Text("إغلاق") }})
 
