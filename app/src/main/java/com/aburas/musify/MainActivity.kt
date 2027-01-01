@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
-import android.media.audiofx.Equalizer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -84,32 +83,33 @@ private fun MusifyApp() {
     var sleepEnd by remember { mutableLongStateOf(0L) }
     var playlistName by remember { mutableStateOf("") }
     var selectedPlaylist by remember { mutableStateOf<String?>(null) }
-    var equalizer by remember { mutableStateOf<Equalizer?>(null) }
-    var bands by remember { mutableStateOf(emptyList<Int>()) }
 
     val serviceToken = remember { SessionToken(context, android.content.ComponentName(context, PlaybackService::class.java)) }
     val controllerFuture = remember { MediaController.Builder(context, serviceToken).buildAsync() }
     DisposableEffect(controllerFuture) {
-        val listener = com.google.common.util.concurrent.FutureCallback<MediaController> { value ->
-            controller = value
-            value.addListener(object : Player.Listener {
-                override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
-                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                    val id = mediaItem?.mediaId?.toLongOrNull()
-                    current = songs.firstOrNull { it.id == id }
-                    current?.let {
-                        history = (listOf(it.id) + history.filterNot { old -> old == it.id }).take(100)
-                        writeLongList(context, "history", history)
+        val listener = object : com.google.common.util.concurrent.FutureCallback<MediaController> {
+            override fun onSuccess(value: MediaController?) {
+                if (value == null) return
+                controller = value
+                value.addListener(object : Player.Listener {
+                    override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
+                    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                        val id = mediaItem?.mediaId?.toLongOrNull()
+                        current = songs.firstOrNull { it.id == id }
+                        current?.let {
+                            history = (listOf(it.id) + history.filterNot { old -> old == it.id }).take(100)
+                            writeLongList(context, "history", history)
+                        }
+                        duration = value.duration.coerceAtLeast(0L)
                     }
-                    duration = value.duration.coerceAtLeast(0L)
-                }
-            })
+                })
+            }
+            override fun onFailure(t: Throwable) { }
         }
         com.google.common.util.concurrent.Futures.addCallback(controllerFuture, listener, androidx.core.content.ContextCompat.getMainExecutor(context))
         onDispose {
             controller?.release()
             MediaController.releaseFuture(controllerFuture)
-            equalizer?.release()
         }
     }
 
@@ -363,8 +363,7 @@ private fun MusifyApp() {
                     presets.forEachIndexed { index, name ->
                         TextButton(onClick = {
                             try {
-                                val eq = equalizer ?: controller?.let { Equalizer(0, it.audioSessionId).also { created -> equalizer = created } }
-                                if (eq != null && eq.numberOfPresets > index) eq.usePreset(index.toShort())
+                                PlaybackService.applyPreset(index)
                             } catch (_: Exception) { }
                         }) { Text(name) }
                     }
