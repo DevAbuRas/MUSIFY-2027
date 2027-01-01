@@ -321,7 +321,18 @@ private fun MusifyApp() {
                                 selectedPlaylist = null
                             } else {
                                 val tracks = ids.mapNotNull { id -> songs.firstOrNull { it.id == id } }
-                                if (tracks.isNotEmpty()) play(tracks.first())
+                                val c = controller
+                                if (tracks.isNotEmpty() && c != null) {
+                                    val queue = tracks.map { track ->
+                                        MediaItem.Builder().setMediaId(track.id.toString()).setUri(track.uri)
+                                            .setMediaMetadata(MediaMetadata.Builder().setTitle(track.title).setArtist(track.artist).setAlbumTitle(track.album).build()).build()
+                                    }
+                                    c.setMediaItems(queue, 0, 0L)
+                                    c.prepare()
+                                    c.play()
+                                    current = tracks.first()
+                                    showPlayer = true
+                                }
                                 showPlaylists = false
                             }
                         }) { Text("$name  •  ${ids.size} أغنية") }
