@@ -2,6 +2,9 @@ package com.aburas.musify
 
 import android.app.DownloadManager
 import android.content.Context
+import android.content.ContentValues
+import android.os.Build
+import android.provider.MediaStore
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -36,6 +39,9 @@ import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.datasource.AssetDataSource
+import androidx.media3.datasource.DataSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.Futures
@@ -79,7 +85,7 @@ class MainActivity:ComponentActivity() {
  var playing by remember { mutableStateOf(false) }
  var pos by remember { mutableLongStateOf(p.getLong("last_position",0L)) }
  var dur by remember { mutableLongStateOf(0L) }
- var fullPlayer by remember { mutableStateOf(false) }
+ var playerExpanded by remember { mutableStateOf(false) }
  var settings by remember { mutableStateOf(false) }
  var downloaded by remember { mutableStateOf(downloadedIds(c)) }
  val future= remember { MediaController.Builder(c,SessionToken(c,android.content.ComponentName(c,PlaybackService::class.java))).buildAsync() }
@@ -98,19 +104,47 @@ class MainActivity:ComponentActivity() {
  LaunchedEffect(Unit) { while(true) { downloaded=downloadedIds(c); delay(1800) } }
  fun play(s:Surah,resume:Boolean=false) {
   val x=player ?: return; current=s
-  x.setMediaItem(MediaItem.Builder().setMediaId(s.id).setUri(s.url).setMediaMetadata(MediaMetadata.Builder().setTitle(s.name).setArtist(s.reader).build()).build())
+  val mediaUri = if (s.url.startsWith("http://") || s.url.startsWith("https://") || s.url.startsWith("content://") || s.url.startsWith("file://")) Uri.parse(s.url) else Uri.parse("asset:///" + s.url.trimStart('/'))
+  val item = MediaItem.Builder().setMediaId(s.id).setUri(mediaUri).setMediaMetadata(MediaMetadata.Builder().setTitle(s.name).setArtist(s.reader).build()).build()
+  if (mediaUri.scheme == "asset") {
+   val factory = DataSource.Factory { AssetDataSource(c) }
+   x.setMediaSource(ProgressiveMediaSource.Factory(factory).createMediaSource(item))
+  } else x.setMediaItem(item)
   x.prepare(); if(resume) x.seekTo(p.getLong("last_position",0L)); x.play()
-  p.edit().putString("last_surah",s.id).apply(); fullPlayer=true
+  p.edit().putString("last_surah",s.id).apply(); playerExpanded=false
  }
  fun favorite(s:Surah) { favorites=if(s.id in favorites) favorites-s.id else favorites+s.id; p.edit().putStringSet("favorites",favorites).apply() }
  fun download(s:Surah) {
   if(s.id in downloaded) return
   try {
-   val req=DownloadManager.Request(Uri.parse(s.url)).setTitle(s.fileName).setDescription("القرآن الكريم بصوت "+s.reader)
-    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-    .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,"القرآن الكريم بصوت "+s.reader+"/"+s.fileName)
-   val id=(c.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
-   p.edit().putLong("download_"+s.id,id).apply()
+   if (s.url.startsWith("http://") || s.url.startsWith("https://")) {
+    val req=DownloadManager.Request(Uri.parse(s.url)).setTitle(s.fileName).setDescription("القرآن الكريم بصوت "+s.reader)
+     .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+     .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,"القرآن الكريم بصوت "+s.reader+"/"+s.fileName)
+    val id=(c.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
+    p.edit().putLong("download_"+s.id,id).apply()
+   } else {
+    val path=s.url.removePrefix("assets/").trimStart('/')
+    if (Build.VERSION.SDK_INT >= 29) {
+     val values=ContentValues().apply {
+      put(MediaStore.Downloads.DISPLAY_NAME,s.fileName)
+      put(MediaStore.Downloads.MIME_TYPE,"audio/mpeg")
+      put(MediaStore.Downloads.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/القرآن الكريم بصوت "+s.reader)
+      put(MediaStore.Downloads.IS_PENDING,1)
+     }
+     val uri=c.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values) ?: return
+     c.contentResolver.openOutputStream(uri)?.use { out -> c.assets.open(path).use { input -> input.copyTo(out) } }
+     values.clear(); values.put(MediaStore.Downloads.IS_PENDING,0); c.contentResolver.update(uri,values,null,null)
+     val ids=p.getStringSet("downloaded_local_ids",emptySet())?.toMutableSet() ?: mutableSetOf()
+     ids.add(s.id); p.edit().putStringSet("downloaded_local_ids",ids).apply()
+    } else {
+     val dir=java.io.File(c.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),"القرآن الكريم بصوت "+s.reader).apply { mkdirs() }
+     c.assets.open(path).use { input -> java.io.File(dir,s.fileName).outputStream().use { input.copyTo(it) } }
+     val ids=p.getStringSet("downloaded_local_ids",emptySet())?.toMutableSet() ?: mutableSetOf()
+     ids.add(s.id); p.edit().putStringSet("downloaded_local_ids",ids).apply()
+    }
+    downloaded=downloadedIds(c)
+   }
   } catch (_:Exception) {}
  }
  MaterialTheme(colorScheme=if(dark) Dark else Light,typography=QuranTypography) {
@@ -119,9 +153,37 @@ class MainActivity:ComponentActivity() {
     topBar={ TopAppBar(title={ Column { Text("القرآن الكريم",fontWeight=FontWeight.Bold,fontSize=18.sp); Text("بصوت الشيخ إسلام صبحي",fontSize=10.sp,color=MaterialTheme.colorScheme.primary) } },
      actions={ IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,"الإعدادات") } },
      colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.background)) },
-    bottomBar={ NavigationBar(containerColor=MaterialTheme.colorScheme.surface) {
-     NavigationBarItem(selected=tab==0,onClick={tab=0},icon={Icon(Icons.Default.Home,null)},label={Text("الرئيسية")})
-     NavigationBarItem(selected=tab==1,onClick={tab=1},icon={Icon(Icons.Default.Favorite,null)},label={Text("المفضلة")})
+    bottomBar={ Column {
+     if (current != null) {
+      Card(Modifier.fillMaxWidth().padding(horizontal=10.dp, vertical=4.dp), shape=RoundedCornerShape(15.dp),
+       colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant)) {
+       Column(Modifier.fillMaxWidth().clickable { playerExpanded=!playerExpanded }.padding(horizontal=12.dp, vertical=8.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+         Icon(Icons.Default.MenuBook,null,tint=MaterialTheme.colorScheme.primary)
+         Column(Modifier.weight(1f).padding(horizontal=9.dp)) {
+          Text("سورة "+current?.name.orEmpty(),fontWeight=FontWeight.SemiBold,fontSize=12.sp)
+          Text("إسلام صبحي",fontSize=10.sp,color=MaterialTheme.colorScheme.primary)
+         }
+         IconButton(onClick={ if(playing) player?.pause() else player?.play() }) {
+          Icon(if(playing) Icons.Default.Pause else Icons.Default.PlayArrow,null)
+         }
+         IconButton(onClick={ player?.seekTo(0); player?.play() }) { Icon(Icons.Default.Replay,null) }
+        }
+        if (playerExpanded) {
+         Slider(value=if(dur>0) pos.toFloat().coerceIn(0f,dur.toFloat()) else 0f,
+          onValueChange={pos=it.toLong()},onValueChangeFinished={player?.seekTo(pos)},
+          valueRange=0f..dur.coerceAtLeast(1).toFloat())
+         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+          Text(clock(pos),fontSize=10.sp); Text(clock(dur),fontSize=10.sp)
+         }
+        }
+       }
+      }
+     }
+     NavigationBar(containerColor=MaterialTheme.colorScheme.surface) {
+      NavigationBarItem(selected=tab==0,onClick={tab=0},icon={Icon(Icons.Default.Home,null)},label={Text("الرئيسية")})
+      NavigationBarItem(selected=tab==1,onClick={tab=1},icon={Icon(Icons.Default.Favorite,null)},label={Text("المفضلة")})
+     }
     } }) { pad ->
     Column(Modifier.fillMaxSize().padding(pad).padding(horizontal=13.dp)) {
      if(tab==0) Card(Modifier.fillMaxWidth().padding(top=5.dp),shape=RoundedCornerShape(16.dp),
@@ -170,28 +232,13 @@ class MainActivity:ComponentActivity() {
    Text("الإصدار 1.3.0",fontSize=11.sp)
    Text("إعدادات إضافية قابلة للإضافة لاحقاً.",fontSize=11.sp)
   } },confirmButton={TextButton(onClick={settings=false}) { Text("إغلاق") }})
- if(fullPlayer && current!=null) Dialog(onDismissRequest={fullPlayer=false},properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)) {
-  Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) {
-   Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.SpaceBetween) {
-    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) { IconButton(onClick={fullPlayer=false}) { Icon(Icons.Default.ExpandMore,"إغلاق") }; Spacer(Modifier.weight(1f)); Text("مشغل التلاوة",fontWeight=FontWeight.Bold); Spacer(Modifier.weight(1f)) }
-    Column(horizontalAlignment=Alignment.CenterHorizontally) {
-     Box(Modifier.size(185.dp).clip(RoundedCornerShape(28.dp)).background(if(dark) Color(0xFF20392D) else Color(0xFFF1F8F3)),contentAlignment=Alignment.Center) { Icon(Icons.Default.MenuBook,null,modifier=Modifier.size(85.dp),tint=MaterialTheme.colorScheme.primary) }
-     Spacer(Modifier.height(22.dp)); Text("سورة "+current?.name.orEmpty(),fontSize=22.sp,fontWeight=FontWeight.Bold); Text("القارئ: "+current?.reader.orEmpty(),fontSize=12.sp,color=MaterialTheme.colorScheme.primary)
-    }
-    Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally) {
-     Slider(value=if(dur>0) pos.toFloat().coerceIn(0f,dur.toFloat()) else 0f,onValueChange={pos=it.toLong()},onValueChangeFinished={player?.seekTo(pos)},valueRange=0f..dur.coerceAtLeast(1).toFloat())
-     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(clock(pos),fontSize=10.sp); Text(clock(dur),fontSize=10.sp) }
-     FilledIconButton(onClick={if(playing) player?.pause() else player?.play()},modifier=Modifier.size(62.dp)) { Icon(if(playing) Icons.Default.Pause else Icons.Default.PlayArrow,null,modifier=Modifier.size(32.dp)) }
-    }
-   }
-  }
- }
+
 }
 private fun clock(ms:Long):String { val n=(ms/1000).toInt().coerceAtLeast(0); return "%d:%02d".format(n/60,n%60) }
 private fun downloadedIds(c:Context):Set<String> {
  val p=c.getSharedPreferences("quran_preferences",Context.MODE_PRIVATE)
  val dm=c.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
- return p.all.mapNotNull { (key,value) ->
+ return (p.getStringSet("downloaded_local_ids",emptySet())?.toSet() ?: emptySet()) + p.all.mapNotNull { (key,value) ->
   if(!key.startsWith("download_")) return@mapNotNull null
   val id=value as? Long ?: return@mapNotNull null
   try { dm.query(DownloadManager.Query().setFilterById(id)).use { cur ->
