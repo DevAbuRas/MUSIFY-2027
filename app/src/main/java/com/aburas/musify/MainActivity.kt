@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,6 +49,7 @@ private val BG = Color(0xFF090B12)
 private val CARD = Color(0xFF171B29)
 private val ACCENT = Color(0xFFB99AFF)
 private val MUTED = Color(0xFF9AA0B2)
+private val MusifyArabicFont = FontFamily(Font(R.font.noto_kufi_arabic, FontWeight.Normal))
 
 data class Track(val id: Long, val title: String, val artist: String, val album: String, val duration: Long, val uri: Uri)
 
@@ -125,7 +128,7 @@ private fun MusifyApp() {
         permission = it
         if (it) refresh()
     }
-    LaunchedEffect(permission) { if (permission) refresh() }
+    LaunchedEffect(permission) { refresh() }
     LaunchedEffect(controller, songs) {
         val c = controller ?: return@LaunchedEffect
         while (true) {
@@ -161,7 +164,7 @@ private fun MusifyApp() {
         writeLongSet(context, "favorites", favorites)
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = ACCENT, background = BG, surface = CARD)) {
+    MaterialTheme(colorScheme = darkColorScheme(primary = ACCENT, background = BG, surface = CARD), typography = Typography(defaultFontFamily = MusifyArabicFont)) {
         Scaffold(
             containerColor = BG,
             topBar = {
@@ -232,7 +235,7 @@ private fun MusifyApp() {
                         focusedTextColor = Color.White, unfocusedTextColor = Color.White))
                 Spacer(Modifier.height(8.dp))
                 when {
-                    !permission -> EmptyPanel("اسمح بالوصول إلى الصوتيات", "يحتاج التطبيق إلى إذن قراءة ملفات الموسيقى.", "منح الإذن") { permissionLauncher.launch(audioPermission()) }
+                    !permission && songs.isEmpty() -> EmptyPanel("مكتبتك المحلية جاهزة", "يمكنك تشغيل الموسيقى المرفقة بالتطبيق، أو منح الإذن لإضافة ملفات جهازك.", "منح إذن ملفات الجهاز") { permissionLauncher.launch(audioPermission()) }
                     loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = ACCENT) }
                     else -> {
                         val base = when(tab) {
@@ -400,10 +403,12 @@ private fun EmptyPanel(title: String, message: String, button: String, action: (
 private fun audioPermission() = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
 private fun hasAudioPermission(context: Context) = ContextCompat.checkSelfPermission(context, audioPermission()) == PackageManager.PERMISSION_GRANTED
 private fun querySongs(context: Context): List<Track> {
+    val bundled = queryBundledSongs(context)
+    if (!hasAudioPermission(context)) return bundled
     val base = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
     val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION)
     val result = mutableListOf<Track>()
-    context.contentResolver.query(base, projection, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC")?.use { c ->
+    context.contentResolver.query(base, projection, "\${MediaStore.Audio.Media.IS_MUSIC} != 0", null, "\${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC")?.use { c ->
         val id = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
         val title = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
         val artist = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
@@ -415,7 +420,27 @@ private fun querySongs(context: Context): List<Track> {
                 c.getString(album) ?: "ألبوم", c.getLong(duration), ContentUris.withAppendedId(base, songId)))
         }
     }
-    return result
+    return bundled + result
+}
+private fun queryBundledSongs(context: Context): List<Track> {
+    return try {
+        val root = org.json.JSONObject(context.assets.open("catalog.json").bufferedReader().use { it.readText() })
+        val tracks = root.getJSONArray("tracks")
+        (0 until tracks.length()).map { index ->
+            val item = tracks.getJSONObject(index)
+            val file = item.getString("file").removePrefix("/")
+            Track(
+                id = -(index.toLong() + 1L),
+                title = item.getString("title"),
+                artist = item.optString("artist", "MUSIFY"),
+                album = item.optString("album", "الموسيقى المرفقة"),
+                duration = item.optLong("durationMs", 0L),
+                uri = Uri.parse("asset:///$file")
+            )
+        }
+    } catch (_: Exception) {
+        emptyList()
+    }
 }
 private fun formatTime(ms: Long): String { val s = (ms / 1000).toInt().coerceAtLeast(0); return "%d:%02d".format(s / 60, s % 60) }
 private fun readLongSet(c: Context, key: String): Set<Long> = c.getSharedPreferences("musify", Context.MODE_PRIVATE).getStringSet(key, emptySet())?.mapNotNull { it.toLongOrNull() }?.toSet() ?: emptySet()
