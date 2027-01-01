@@ -81,6 +81,7 @@ class MainActivity:ComponentActivity() {
  @Suppress("DEPRECATION")
  override fun onCreate(savedInstanceState:Bundle?) {
   super.onCreate(savedInstanceState)
+  FridayReminderScheduler.schedule(this)
   if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
   setContent { QuranApp() }
  }
@@ -132,16 +133,6 @@ class MainActivity:ComponentActivity() {
       current=surahs.firstOrNull { it.id==item?.mediaId }
       current?.let { prefs.edit().putString("last_surah",it.id).apply() }
      }
-     override fun onPlaybackStateChanged(state:Int) {
-      if(state==Player.STATE_ENDED && repeatMode!=1) {
-       val index=surahs.indexOfFirst { it.id==current?.id }
-       val nextIndex=if(repeatMode==2 && surahs.isNotEmpty()) (index+1).mod(surahs.size) else index+1
-       if(nextIndex in surahs.indices) {
-        val next=surahs[nextIndex]; current=next
-        v.setMediaItem(mediaItem(next)); v.prepare(); v.play()
-       }
-      }
-     }
     })
     current=surahs.firstOrNull { it.id==prefs.getString("last_surah",null) }
    }
@@ -162,11 +153,13 @@ class MainActivity:ComponentActivity() {
  LaunchedEffect(sleepActive,sleepMinutes) {
   if(sleepActive) { delay(sleepMinutes*60_000L); player?.pause(); sleepActive=false }
  }
- LaunchedEffect(repeatMode,player) { player?.repeatMode=if(repeatMode==1) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }
+ LaunchedEffect(repeatMode,player) { player?.repeatMode=when(repeatMode) { 1 -> Player.REPEAT_MODE_ONE; 2 -> Player.REPEAT_MODE_ALL; else -> Player.REPEAT_MODE_OFF } }
  fun play(s:Surah,resume:Boolean=false) {
   val p=player?:return
-  current=s; p.setMediaItem(mediaItem(s)); p.prepare()
-  if(resume) p.seekTo(prefs.getLong("last_position",0L))
+  val startIndex=surahs.indexOfFirst { it.id==s.id }.coerceAtLeast(0)
+  current=s
+  p.setMediaItems(surahs.map { mediaItem(it) },startIndex,if(resume) prefs.getLong("last_position",0L) else 0L)
+  p.prepare()
   p.play(); prefs.edit().putString("last_surah",s.id).apply()
  }
  fun move(delta:Int) {
