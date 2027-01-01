@@ -24,7 +24,7 @@ MUSIFY reads its built-in offline library from:
 
 3. Push the change to the `main` branch. GitHub Actions builds a new APK with the audio file embedded. It is then available offline without requesting storage permission.
 
-The app combines these bundled tracks with audio found on the device. Bundled track IDs are generated from their JSON order, so keep the order stable when changing a library that already has saved favorites or playlists.
+The app combines these bundled tracks with audio found on the device. Use a unique, stable `id` for every bundled song. Favorites, history, and playlists use this ID so adding songs does not shift existing entries.
 
 ## Demo track
 
