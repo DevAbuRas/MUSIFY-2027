@@ -22,10 +22,10 @@ jobs:
           curl -fL "https://raw.githubusercontent.com/google/fonts/main/ofl/notokufiarabic/NotoKufiArabic%5Bwght%5D.ttf" -o app/src/main/res/font/noto_kufi_arabic.ttf
           test -s app/src/main/res/font/noto_kufi_arabic.ttf
       - name: Build Quran APK
-        run: gradle assembleDebug
+        run: gradle assembleRelease
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AlQuranAlKareem-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: AlQuranAlKareem-release
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
