@@ -429,8 +429,9 @@ private fun queryBundledSongs(context: Context): List<Track> {
         (0 until tracks.length()).map { index ->
             val item = tracks.getJSONObject(index)
             val file = item.getString("file").removePrefix("/")
+            val stableId = -(kotlin.math.abs(item.optString("id", "bundled-" + index).hashCode().toLong()).coerceAtLeast(1L))
             Track(
-                id = -(index.toLong() + 1L),
+                id = stableId,
                 title = item.getString("title"),
                 artist = item.optString("artist", "MUSIFY"),
                 album = item.optString("album", "الموسيقى المرفقة"),
