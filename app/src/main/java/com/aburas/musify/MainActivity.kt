@@ -170,7 +170,10 @@ class MainActivity:ComponentActivity() {
   if(target in surahs.indices) play(surahs[target])
  }
  fun favorite(s:Surah) {
-  if(s.id in favorites) { inlineMessageId=s.id; inlineMessage="مضافة للمفضلة مسبقاً" } else { favorites=favorites+s.id; prefs.edit().putStringSet("favorites",favorites).apply(); inlineMessageId=s.id; inlineMessage="أُضيفت إلى المفضلة" }
+  favorites = if(s.id in favorites) favorites - s.id else favorites + s.id
+  prefs.edit().putStringSet("favorites",favorites).apply()
+  inlineMessageId=s.id
+  inlineMessage=if(s.id in favorites) "أُضيفت إلى المفضلة" else "تمت الإزالة من المفضلة"
  }
  fun download(s:Surah) {
   if(s.id in downloaded) { inlineMessageId=s.id; inlineMessage="تم الحفظ مسبقاً"; return }
