@@ -9,6 +9,8 @@ import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.view.View
+import android.media.AudioAttributes
+import java.util.Locale
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -39,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -69,7 +72,7 @@ private fun mediaItem(s:Surah):MediaItem {
  val uri=if(s.url.startsWith("http://")||s.url.startsWith("https://")||s.url.startsWith("content://")||s.url.startsWith("file://")) Uri.parse(s.url) else Uri.parse("asset:///"+s.url.trimStart('/'))
  return MediaItem.Builder().setMediaId(s.id).setUri(uri).setMediaMetadata(MediaMetadata.Builder().setTitle(s.name).setArtist(s.reader).build()).build()
 }
-private fun clock(ms:Long):String { val n=(ms/1000).toInt().coerceAtLeast(0); return "%d:%02d".format(n/60,n%60) }
+private fun clock(ms:Long):String { val n=(ms/1000).toInt().coerceAtLeast(0); return String.format(Locale.US,"%d:%02d",n/60,n%60) }
 
 class MainActivity:ComponentActivity() {
  @Suppress("DEPRECATION")
@@ -79,6 +82,10 @@ class MainActivity:ComponentActivity() {
   window.navigationBarColor=android.graphics.Color.WHITE
   window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
   setContent { QuranApp() }
+ }
+ override fun onPause() {
+  PlaybackService.pauseForExternalActivity()
+  super.onPause()
  }
 }
 
@@ -99,7 +106,9 @@ class MainActivity:ComponentActivity() {
  var settings by remember { mutableStateOf(false) }
  var downloaded by remember { mutableStateOf(downloadedIds(c)) }
  var repeatMode by remember { mutableIntStateOf(0) } // 0 off, 1 one, 2 all
- var sleepMinutes by remember { mutableIntStateOf(0) }
+ var sleepMinutes by remember { mutableIntStateOf(prefs.getInt("sleep_minutes",30).coerceIn(1,600)) }
+ var sleepActive by remember { mutableStateOf(false) }
+ var sleepInput by remember { mutableStateOf(sleepMinutes.toString()) }
  var splash by remember { mutableStateOf(true) }
  LaunchedEffect(Unit) { delay(2000); splash=false }
  val future=remember { MediaController.Builder(c,SessionToken(c,android.content.ComponentName(c,PlaybackService::class.java))).buildAsync() }
@@ -140,8 +149,8 @@ class MainActivity:ComponentActivity() {
   }
  }
  LaunchedEffect(Unit) { while(true) { downloaded=downloadedIds(c); delay(2000) } }
- LaunchedEffect(sleepMinutes) {
-  if(sleepMinutes>0) { delay(sleepMinutes*60_000L); player?.pause(); sleepMinutes=0; Toast.makeText(c,"تم إيقاف التلاوة بمؤقت النوم",Toast.LENGTH_SHORT).show() }
+ LaunchedEffect(sleepActive,sleepMinutes) {
+  if(sleepActive) { delay(sleepMinutes*60_000L); player?.pause(); sleepActive=false; Toast.makeText(c,"انتهى مؤقت النوم وتم إيقاف التلاوة",Toast.LENGTH_SHORT).show() }
  }
  LaunchedEffect(repeatMode,player) { player?.repeatMode=if(repeatMode==1) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }
  fun play(s:Surah,resume:Boolean=false) {
@@ -198,8 +207,8 @@ class MainActivity:ComponentActivity() {
            Text("سورة "+current!!.name,fontWeight=FontWeight.Bold,fontSize=13.sp)
            Text(if(playing) "تُتلى الآن" else "متوقفة مؤقتاً",fontSize=10.sp,color=MaterialTheme.colorScheme.primary)
           }
-          IconButton(onClick={ sleepMinutes=when(sleepMinutes){0->15;15->30;30->45;45->60;60->90;else->0}; Toast.makeText(c,if(sleepMinutes==0) "تم إلغاء مؤقت النوم" else "سيتم الإيقاف بعد $sleepMinutes دقيقة",Toast.LENGTH_SHORT).show() }) {
-           Icon(if(sleepMinutes>0) Icons.Default.Timer else Icons.Default.TimerOff,null,tint=if(sleepMinutes>0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+          IconButton(onClick={ sleepActive=!sleepActive; Toast.makeText(c,if(sleepActive) "تم تشغيل مؤقت النوم لمدة $sleepMinutes دقيقة" else "تم إيقاف مؤقت النوم",Toast.LENGTH_SHORT).show() }) {
+           Icon(if(sleepActive) Icons.Default.Timer else Icons.Default.TimerOff,"مؤقت النوم",tint=if(sleepActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
           }
           IconButton(onClick={ repeatMode=(repeatMode+1)%3; Toast.makeText(c,when(repeatMode){0->"التكرار: إيقاف";1->"التكرار: السورة الحالية";else->"التكرار: جميع السور"},Toast.LENGTH_SHORT).show() }) {
            Icon(when(repeatMode){1->Icons.Default.RepeatOne;2->Icons.Default.Repeat;else->Icons.Default.Repeat},null,tint=if(repeatMode==0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
@@ -207,10 +216,12 @@ class MainActivity:ComponentActivity() {
          }
          Slider(value=if(dur>0) pos.toFloat().coerceIn(0f,dur.toFloat()) else 0f,onValueChange={pos=it.toLong()},onValueChangeFinished={player?.seekTo(pos)},valueRange=0f..dur.coerceAtLeast(1).toFloat(),modifier=Modifier.fillMaxWidth().height(28.dp))
          Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(clock(pos),fontSize=9.sp,color=MaterialTheme.colorScheme.onSurfaceVariant); Text(clock(dur),fontSize=9.sp,color=MaterialTheme.colorScheme.onSurfaceVariant) }
-         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
-          IconButton(onClick={move(-1)}) { Icon(Icons.Default.SkipPrevious,"السابق",modifier=Modifier.size(27.dp)) }
-          FilledIconButton(onClick={if(playing) player?.pause() else player?.play()},modifier=Modifier.size(48.dp),shape=CircleShape) { Icon(if(playing) Icons.Default.Pause else Icons.Default.PlayArrow,null,modifier=Modifier.size(28.dp)) }
-          IconButton(onClick={move(1)}) { Icon(Icons.Default.SkipNext,"التالي",modifier=Modifier.size(27.dp)) }
+         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+          Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
+           IconButton(onClick={move(-1)}) { Icon(Icons.Default.SkipPrevious,"السابق",modifier=Modifier.size(27.dp)) }
+           FilledIconButton(onClick={if(playing) player?.pause() else player?.play()},modifier=Modifier.size(48.dp),shape=CircleShape) { Icon(if(playing) Icons.Default.Pause else Icons.Default.PlayArrow,null,modifier=Modifier.size(28.dp)) }
+           IconButton(onClick={move(1)}) { Icon(Icons.Default.SkipNext,"التالي",modifier=Modifier.size(27.dp)) }
+          }
          }
         }
        }
@@ -247,26 +258,42 @@ class MainActivity:ComponentActivity() {
    }
   }
  }
- if(settings) AlertDialog(onDismissRequest={settings=false},title={Text("الإعدادات",fontWeight=FontWeight.Bold)},text={
-  Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(13.dp)) {
-   Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("الوضع الداكن",fontWeight=FontWeight.SemiBold); Text("تطبيق المظهر على جميع الشاشات",fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(checked=dark,onCheckedChange={dark=it;prefs.edit().putBoolean("dark_mode",it).apply()}) }
-   HorizontalDivider()
-   Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Share,null); Spacer(Modifier.width(9.dp)); Text("مشاركة التطبيق",Modifier.weight(1f)); TextButton(onClick={ val intent=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"القرآن الكريم بصوت إسلام صبحي"); c.startActivity(Intent.createChooser(intent,"مشاركة التطبيق")) }) { Text("مشاركة") } }
-   HorizontalDivider()
-   Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Language,null); Spacer(Modifier.width(9.dp)); Text("الموقع الإلكتروني",fontSize=12.sp) }
-   Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Send,null); Spacer(Modifier.width(9.dp)); Text("قناة تيليجرام",fontSize=12.sp) }
-   HorizontalDivider()
-   Text("الإصدار 1.5.0",fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+ if(settings) MaterialTheme(colorScheme=if(dark) Dark else Light,typography=QuranTypography) {
+  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+   AlertDialog(onDismissRequest={settings=false},title={Text("الإعدادات",fontWeight=FontWeight.Bold)},text={
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+     Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("المظهر",fontWeight=FontWeight.SemiBold); Text("تفعيل الوضع الداكن",fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(checked=dark,onCheckedChange={dark=it;prefs.edit().putBoolean("dark_mode",it).apply()}) }
+     HorizontalDivider()
+     Text("مؤقت النوم",fontWeight=FontWeight.Bold,fontSize=14.sp)
+     Text("حدد المدة بالدقائق، ثم فعّل المؤقت من زر الساعة في المشغل.",fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+     OutlinedTextField(value=sleepInput,onValueChange={v->sleepInput=v.filter{it.isDigit()}.take(3)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("المدة بالدقائق")},placeholder={Text("مثال: 30")})
+     Text("المدة الحالية: $sleepMinutes دقيقة${if(sleepActive) " • المؤقت يعمل" else " • المؤقت متوقف"}",fontSize=10.sp,color=MaterialTheme.colorScheme.primary)
+     HorizontalDivider()
+     Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Share,null); Spacer(Modifier.width(9.dp)); Text("مشاركة التطبيق",Modifier.weight(1f)); TextButton(onClick={ val intent=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"القرآن الكريم بصوت إسلام صبحي"); c.startActivity(Intent.createChooser(intent,"مشاركة التطبيق")) }) { Text("مشاركة") } }
+     HorizontalDivider()
+     Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Language,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(9.dp)); Column { Text("الموقع الإلكتروني",fontSize=12.sp,fontWeight=FontWeight.SemiBold); Text("سيتم تفعيل الرابط بعد إضافته",fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant) } }
+     Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Send,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(9.dp)); Column { Text("قناة تيليجرام",fontSize=12.sp,fontWeight=FontWeight.SemiBold); Text("سيتم تفعيل الرابط بعد إضافته",fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant) } }
+     HorizontalDivider()
+     Text("الإصدار 1.6.0",fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+   },confirmButton={
+    Row { TextButton(onClick={ val value=sleepInput.toIntOrNull(); if(value==null || value !in 1..600) Toast.makeText(c,"أدخل مدة من دقيقة إلى 600 دقيقة",Toast.LENGTH_SHORT).show() else { sleepMinutes=value; prefs.edit().putInt("sleep_minutes",value).apply(); settings=false; Toast.makeText(c,"تم حفظ مدة مؤقت النوم",Toast.LENGTH_SHORT).show() } }) { Text("حفظ المدة") }; TextButton(onClick={settings=false}) { Text("إغلاق") } }
+   })
   }
- },confirmButton={TextButton(onClick={settings=false}) { Text("إغلاق") }})
- if(splash) Box(Modifier.fillMaxSize().background(Color(0xFFF8FAF8)),contentAlignment=Alignment.Center) {
-  Column(horizontalAlignment=Alignment.CenterHorizontally) {
-   Box(Modifier.size(104.dp).clip(RoundedCornerShape(30.dp)).background(Color(0xFF176B4D)),contentAlignment=Alignment.Center) { Icon(Icons.Default.MenuBook,null,tint=Color.White,modifier=Modifier.size(59.dp)) }
-   Spacer(Modifier.height(18.dp))
-   Text("القرآن الكريم",fontSize=22.sp,fontWeight=FontWeight.Bold,color=Color(0xFF17221B))
-   Text("تلاوات إسلام صبحي",fontSize=12.sp,color=Color(0xFF637168))
-   Spacer(Modifier.height(27.dp))
-   CircularProgressIndicator(modifier=Modifier.size(25.dp),strokeWidth=2.dp,color=Color(0xFF176B4D))
+ }
+ if(splash) MaterialTheme(colorScheme=Light,typography=QuranTypography) {
+  Box(Modifier.fillMaxSize().background(Color(0xFFF6F8F5)),contentAlignment=Alignment.Center) {
+   Column(horizontalAlignment=Alignment.CenterHorizontally) {
+    Box(Modifier.size(124.dp).clip(RoundedCornerShape(36.dp)).background(Color(0xFF104D3B)),contentAlignment=Alignment.Center) {
+     Icon(Icons.Default.GraphicEq,null,tint=Color.White,modifier=Modifier.size(57.dp))
+    }
+    Spacer(Modifier.height(24.dp))
+    Text("القرآن الكريم",fontSize=25.sp,fontWeight=FontWeight.Bold,color=Color(0xFF153B2D),letterSpacing=.2.sp)
+    Spacer(Modifier.height(7.dp))
+    Text("تلاوات إسلام صبحي",fontSize=13.sp,color=Color(0xFF65776B))
+    Spacer(Modifier.height(30.dp))
+    CircularProgressIndicator(modifier=Modifier.size(24.dp),strokeWidth=2.dp,color=Color(0xFF176B4D))
+   }
   }
  }
 }
