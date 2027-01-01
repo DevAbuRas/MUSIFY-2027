@@ -55,7 +55,7 @@ object FridayReminderScheduler {
         )
         val message = "إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ يَاأَيُّهَا الَّذِينَ آمَنُوا صَلُّوا عَلَيْهِ وَسَلِّمُوا تَسْلِيمًا"
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle("تذكير يوم الجمعة")
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
