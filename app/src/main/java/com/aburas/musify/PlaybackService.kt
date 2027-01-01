@@ -2,6 +2,9 @@ package com.aburas.musify
 
 import android.media.audiofx.Equalizer
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.C
+import androidx.media3.common.Player
+import androidx.media3.common.AudioAttributes as MediaAudioAttributes
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 
@@ -11,7 +14,10 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        val player = ExoPlayer.Builder(this).build()
+        val player = ExoPlayer.Builder(this).build().apply {
+            setAudioAttributes(MediaAudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
+        }
+        activePlayer = player
         mediaSession = MediaSession.Builder(this, player).build()
         try {
             audioEqualizer = Equalizer(0, player.audioSessionId).apply { enabled = true }
@@ -25,6 +31,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         activeEqualizer = null
+        activePlayer = null
         audioEqualizer?.release()
         mediaSession?.run {
             player.release()
@@ -36,6 +43,10 @@ class PlaybackService : MediaSessionService() {
 
     companion object {
         @Volatile private var activeEqualizer: Equalizer? = null
+        @Volatile private var activePlayer: Player? = null
+        fun pauseForExternalActivity() {
+            try { activePlayer?.pause() } catch (_: Exception) { }
+        }
         fun applyPreset(index: Int) {
             try {
                 activeEqualizer?.let { eq ->
