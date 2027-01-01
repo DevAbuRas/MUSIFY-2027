@@ -50,6 +50,24 @@ private val CARD = Color(0xFF171B29)
 private val ACCENT = Color(0xFFB99AFF)
 private val MUTED = Color(0xFF9AA0B2)
 private val MusifyArabicFont = FontFamily(Font(R.font.noto_kufi_arabic, FontWeight.Normal))
+private val BaseTypography = Typography()
+private val MusifyTypography = Typography(
+    displayLarge = BaseTypography.displayLarge.copy(fontFamily = MusifyArabicFont),
+    displayMedium = BaseTypography.displayMedium.copy(fontFamily = MusifyArabicFont),
+    displaySmall = BaseTypography.displaySmall.copy(fontFamily = MusifyArabicFont),
+    headlineLarge = BaseTypography.headlineLarge.copy(fontFamily = MusifyArabicFont),
+    headlineMedium = BaseTypography.headlineMedium.copy(fontFamily = MusifyArabicFont),
+    headlineSmall = BaseTypography.headlineSmall.copy(fontFamily = MusifyArabicFont),
+    titleLarge = BaseTypography.titleLarge.copy(fontFamily = MusifyArabicFont),
+    titleMedium = BaseTypography.titleMedium.copy(fontFamily = MusifyArabicFont),
+    titleSmall = BaseTypography.titleSmall.copy(fontFamily = MusifyArabicFont),
+    bodyLarge = BaseTypography.bodyLarge.copy(fontFamily = MusifyArabicFont),
+    bodyMedium = BaseTypography.bodyMedium.copy(fontFamily = MusifyArabicFont),
+    bodySmall = BaseTypography.bodySmall.copy(fontFamily = MusifyArabicFont),
+    labelLarge = BaseTypography.labelLarge.copy(fontFamily = MusifyArabicFont),
+    labelMedium = BaseTypography.labelMedium.copy(fontFamily = MusifyArabicFont),
+    labelSmall = BaseTypography.labelSmall.copy(fontFamily = MusifyArabicFont)
+)
 
 data class Track(val id: Long, val title: String, val artist: String, val album: String, val duration: Long, val uri: Uri)
 
@@ -164,7 +182,7 @@ private fun MusifyApp() {
         writeLongSet(context, "favorites", favorites)
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = ACCENT, background = BG, surface = CARD), typography = Typography(defaultFontFamily = MusifyArabicFont)) {
+    MaterialTheme(colorScheme = darkColorScheme(primary = ACCENT, background = BG, surface = CARD), typography = MusifyTypography) {
         Scaffold(
             containerColor = BG,
             topBar = {
