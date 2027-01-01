@@ -19,6 +19,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -81,10 +82,6 @@ class MainActivity:ComponentActivity() {
   // ألوان أشرطة النظام تُضبط من داخل الواجهة حسب الخلفية الفعلية.
   setContent { QuranApp() }
  }
- override fun onPause() {
-  PlaybackService.pauseForExternalActivity()
-  super.onPause()
- }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,7 +89,9 @@ class MainActivity:ComponentActivity() {
  val c=LocalContext.current
  val prefs=remember { c.getSharedPreferences("quran_preferences",Context.MODE_PRIVATE) }
  val surahs=remember { loadSurahs(c) }
- var dark by remember { mutableStateOf(prefs.getBoolean("dark_mode",false)) }
+ var themeMode by remember { mutableIntStateOf(prefs.getInt("theme_mode", if(prefs.contains("dark_mode")) { if(prefs.getBoolean("dark_mode",false)) 2 else 1 } else 0)) }
+ val systemDark = isSystemInDarkTheme()
+ val dark = when(themeMode) { 1 -> false; 2 -> true; else -> systemDark }
  SideEffect {
   val window=(c as? android.app.Activity)?.window
   if(window!=null) {
@@ -241,16 +240,15 @@ class MainActivity:ComponentActivity() {
      }
     }) { padding->
     Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=14.dp)) {
-     Spacer(Modifier.height(5.dp))
-     OutlinedTextField(value=search,onValueChange={search=it},modifier=Modifier.fillMaxWidth().height(52.dp),singleLine=true,textStyle=MaterialTheme.typography.bodySmall,placeholder={Text("البحث عن سورة",fontSize=12.sp)},leadingIcon={Icon(Icons.Default.Search,null,modifier=Modifier.size(19.dp))},shape=RoundedCornerShape(15.dp))
-     Text(if(tab==0) "السور" else "السور المفضلة",fontWeight=FontWeight.Bold,fontSize=15.sp,modifier=Modifier.padding(top=11.dp,bottom=7.dp))
+     Spacer(Modifier.height(2.dp))
+     OutlinedTextField(value=search,onValueChange={search=it},modifier=Modifier.fillMaxWidth().height(50.dp),singleLine=true,textStyle=MaterialTheme.typography.bodySmall,placeholder={Text("البحث عن سورة",fontSize=12.sp)},leadingIcon={Icon(Icons.Default.Search,null,modifier=Modifier.size(19.dp))},shape=RoundedCornerShape(13.dp),colors=OutlinedTextFieldDefaults.colors(focusedTextColor=MaterialTheme.colorScheme.onSurface,unfocusedTextColor=MaterialTheme.colorScheme.onSurface,focusedContainerColor=MaterialTheme.colorScheme.surface,unfocusedContainerColor=MaterialTheme.colorScheme.surface,focusedBorderColor=MaterialTheme.colorScheme.primary,unfocusedBorderColor=MaterialTheme.colorScheme.outline,focusedPlaceholderColor=MaterialTheme.colorScheme.onSurfaceVariant,unfocusedPlaceholderColor=MaterialTheme.colorScheme.onSurfaceVariant,cursorColor=MaterialTheme.colorScheme.primary))
      val list=(if(tab==0) surahs else surahs.filter { it.id in favorites }).filter { search.isBlank()||it.name.contains(search.trim(),true)||it.number.toString()==search.trim() }
      if(list.isEmpty()) Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) { Column(horizontalAlignment=Alignment.CenterHorizontally) { Icon(Icons.Default.MenuBook,null,tint=MaterialTheme.colorScheme.primary,modifier=Modifier.size(44.dp)); Spacer(Modifier.height(9.dp)); Text(if(search.isBlank()) "لا توجد سور مضافة" else "لا توجد نتائج",fontWeight=FontWeight.Bold) } }
-     else LazyColumn(contentPadding=PaddingValues(bottom=12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+     else LazyColumn(contentPadding=PaddingValues(top=5.dp,bottom=8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
       items(list,key={it.id}) { s->
        val active=current?.id==s.id
-       Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(if(active) MaterialTheme.colorScheme.primary.copy(alpha=.12f) else MaterialTheme.colorScheme.surface).clickable { play(s) }.padding(horizontal=10.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(if(active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),contentAlignment=Alignment.Center) {
+       Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(if(active) MaterialTheme.colorScheme.primary.copy(alpha=.12f) else MaterialTheme.colorScheme.surface).clickable { play(s) }.padding(horizontal=8.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(if(active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),contentAlignment=Alignment.Center) {
          if(active && playing) Icon(Icons.Default.GraphicEq,null,tint=MaterialTheme.colorScheme.onPrimary,modifier=Modifier.size(21.dp)) else if(active) Icon(Icons.Default.Pause,null,tint=MaterialTheme.colorScheme.onPrimary) else Text(s.number.toString(),fontSize=11.sp,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.SemiBold)
         }
         Column(Modifier.weight(1f).padding(horizontal=10.dp)) {
@@ -270,23 +268,41 @@ class MainActivity:ComponentActivity() {
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
    AlertDialog(onDismissRequest={settings=false},title={Text("الإعدادات",fontWeight=FontWeight.Bold)},text={
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-     Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("المظهر",fontWeight=FontWeight.SemiBold); Text("تفعيل الوضع الداكن",fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(checked=dark,onCheckedChange={dark=it;prefs.edit().putBoolean("dark_mode",it).apply()}) }
+     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+      Icon(Icons.Default.Contrast,null,tint=MaterialTheme.colorScheme.primary)
+      Spacer(Modifier.width(9.dp))
+      Text("المظهر",Modifier.weight(1f),fontWeight=FontWeight.SemiBold)
+     }
+     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+      listOf("النظام","فاتح","داكن").forEachIndexed { index,label ->
+       SegmentedButton(selected=themeMode==index,onClick={themeMode=index;prefs.edit().putInt("theme_mode",index).apply()},shape=SegmentedButtonDefaults.itemShape(index,count=3)) { Text(label,fontSize=11.sp) }
+      }
+     }
      HorizontalDivider()
      Text("مؤقت النوم",fontWeight=FontWeight.Bold,fontSize=14.sp)
      Text("حدد المدة بالدقائق، ثم فعّل المؤقت من زر الساعة في المشغل.",fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
-     OutlinedTextField(value=sleepInput,onValueChange={v->sleepInput=v.filter{it.isDigit()}.take(3)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("المدة بالدقائق")},placeholder={Text("مثال: 30")})
-     Text("المدة الحالية: $sleepMinutes دقيقة${if(sleepActive) " • المؤقت يعمل" else " • المؤقت متوقف"}",fontSize=10.sp,color=MaterialTheme.colorScheme.primary)
+     OutlinedTextField(value=sleepInput,onValueChange={v->
+      val clean=v.filter{it.isDigit()}.take(3); sleepInput=clean
+      clean.toIntOrNull()?.takeIf{it in 1..600}?.let { sleepMinutes=it; prefs.edit().putInt("sleep_minutes",it).apply() }
+     },modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("المدة بالدقائق")},placeholder={Text("مثال: 30")},colors=OutlinedTextFieldDefaults.colors(focusedTextColor=MaterialTheme.colorScheme.onSurface,unfocusedTextColor=MaterialTheme.colorScheme.onSurface,focusedContainerColor=MaterialTheme.colorScheme.surface,unfocusedContainerColor=MaterialTheme.colorScheme.surface,focusedBorderColor=MaterialTheme.colorScheme.primary,unfocusedBorderColor=MaterialTheme.colorScheme.outline,cursorColor=MaterialTheme.colorScheme.primary))
+     Text("تُحفظ المدة تلقائياً • $sleepMinutes دقيقة${if(sleepActive) " • المؤقت يعمل" else " • المؤقت متوقف"}",fontSize=10.sp,color=MaterialTheme.colorScheme.primary)
      HorizontalDivider()
-     Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Share,null); Spacer(Modifier.width(9.dp)); Text("مشاركة التطبيق",Modifier.weight(1f)); TextButton(onClick={ val intent=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"القرآن الكريم بصوت إسلام صبحي"); c.startActivity(Intent.createChooser(intent,"مشاركة التطبيق")) }) { Text("مشاركة") } }
+     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
+      val shareText="القرآن الكريم بصوت إسلام صبحي\\nhttps://abu-ras.blogspot.com\\nhttps://t.me/abu_ras"
+      val intent=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,shareText)
+      c.startActivity(Intent.createChooser(intent,"مشاركة التطبيق"))
+     }.padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
+      Icon(Icons.Default.Share,null,tint=MaterialTheme.colorScheme.primary)
+      Spacer(Modifier.width(9.dp))
+      Column(Modifier.weight(1f)) { Text("مشاركة التطبيق",fontSize=12.sp,fontWeight=FontWeight.SemiBold); Text("مشاركة رابط التطبيق",fontSize=10.sp,color=MaterialTheme.colorScheme.primary) }
+     }
      HorizontalDivider()
      Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { c.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://abu-ras.blogspot.com"))) }.padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Language,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(9.dp)); Column { Text("الموقع الإلكتروني",fontSize=12.sp,fontWeight=FontWeight.SemiBold); Text("abu-ras.blogspot.com",fontSize=10.sp,color=MaterialTheme.colorScheme.primary) } }
      Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { c.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://t.me/abu_ras"))) }.padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Send,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(9.dp)); Column { Text("قناة تيليجرام",fontSize=12.sp,fontWeight=FontWeight.SemiBold); Text("t.me/abu_ras",fontSize=10.sp,color=MaterialTheme.colorScheme.primary) } }
      HorizontalDivider()
      Text("الإصدار 1.6.1",fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
-   },confirmButton={
-    Row { TextButton(onClick={ val value=sleepInput.toIntOrNull(); if(value==null || value !in 1..600) Toast.makeText(c,"أدخل مدة من دقيقة إلى 600 دقيقة",Toast.LENGTH_SHORT).show() else { sleepMinutes=value; prefs.edit().putInt("sleep_minutes",value).apply(); settings=false; Toast.makeText(c,"تم حفظ مدة مؤقت النوم",Toast.LENGTH_SHORT).show() } }) { Text("حفظ المدة") }; TextButton(onClick={settings=false}) { Text("إغلاق") } }
-   })
+   },confirmButton={ TextButton(onClick={settings=false}) { Text("إغلاق") } })
   }
  }
  if(splash) MaterialTheme(colorScheme=if(dark) Dark else Light,typography=QuranTypography) {
