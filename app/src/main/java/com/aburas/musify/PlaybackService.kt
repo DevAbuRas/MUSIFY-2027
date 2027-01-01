@@ -15,6 +15,7 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, player).build()
         try {
             audioEqualizer = Equalizer(0, player.audioSessionId).apply { enabled = true }
+            activeEqualizer = audioEqualizer
         } catch (_: Exception) {
             audioEqualizer = null
         }
@@ -23,6 +24,7 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onDestroy() {
+        activeEqualizer = null
         audioEqualizer?.release()
         mediaSession?.run {
             player.release()
