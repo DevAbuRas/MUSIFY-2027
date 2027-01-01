@@ -408,7 +408,7 @@ private fun querySongs(context: Context): List<Track> {
     val base = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
     val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION)
     val result = mutableListOf<Track>()
-    context.contentResolver.query(base, projection, "\${MediaStore.Audio.Media.IS_MUSIC} != 0", null, "\${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC")?.use { c ->
+    context.contentResolver.query(base, projection, MediaStore.Audio.Media.IS_MUSIC + " != 0", null, MediaStore.Audio.Media.TITLE + " COLLATE NOCASE ASC")?.use { c ->
         val id = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
         val title = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
         val artist = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
