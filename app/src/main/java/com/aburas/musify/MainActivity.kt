@@ -39,9 +39,6 @@ import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
-import androidx.media3.datasource.AssetDataSource
-import androidx.media3.datasource.DataSource
-import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.Futures
@@ -106,10 +103,7 @@ class MainActivity:ComponentActivity() {
   val x=player ?: return; current=s
   val mediaUri = if (s.url.startsWith("http://") || s.url.startsWith("https://") || s.url.startsWith("content://") || s.url.startsWith("file://")) Uri.parse(s.url) else Uri.parse("asset:///" + s.url.trimStart('/'))
   val item = MediaItem.Builder().setMediaId(s.id).setUri(mediaUri).setMediaMetadata(MediaMetadata.Builder().setTitle(s.name).setArtist(s.reader).build()).build()
-  if (mediaUri.scheme == "asset") {
-   val factory = DataSource.Factory { AssetDataSource(c) }
-   x.setMediaSource(ProgressiveMediaSource.Factory(factory).createMediaSource(item))
-  } else x.setMediaItem(item)
+  x.setMediaItem(item)
   x.prepare(); if(resume) x.seekTo(p.getLong("last_position",0L)); x.play()
   p.edit().putString("last_surah",s.id).apply(); playerExpanded=false
  }
